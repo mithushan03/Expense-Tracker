@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2952cc">
+  <title>Expense Tracker</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --text: #172033;
+      --muted: #718096;
+      --line: #e6eaf0;
+      --primary: #2952cc;
+      --danger: #d64545;
+      --shadow: 0 10px 30px rgba(26,39,65,.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    button, input, select { font: inherit; }
+
+    .wrap {
+      max-width: 1180px;
+      margin: auto;
+      padding: 24px;
+    }
+
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-size: 28px;
+    }
+
+    .title p {
+      margin: 5px 0 0;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 11px 15px;
+      cursor: pointer;
+      font-weight: 700;
+      background: #e9eefb;
+      color: #29406d;
+    }
+
+    .btn.primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    select, input {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 10px 12px;
+      background: white;
+      color: var(--text);
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: #9bb0ef;
+      box-shadow: 0 0 0 3px #e8edff;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid #edf0f5;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi .label {
+      font-size: 12px;
+      letter-spacing: .08em;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .kpi .value {
+      font-size: 29px;
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .charts {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 15px;
+      margin-top: 15px;
+    }
+
+    .chartbox { height: 315px; }
+
+    .section { margin-top: 15px; }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      font-size: 18px;
+      margin: 0;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .table-wrap { overflow: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 13px 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+
+    .money { font-weight: 800; }
+
+    .row-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .iconbtn {
+      border: 0;
+      border-radius: 9px;
+      padding: 7px 9px;
+      cursor: pointer;
+      background: #f0f3f8;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 34px;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(17,24,39,.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 20;
+    }
+
+    .modal.show { display: flex; }
+
+    .modal-card {
+      width: min(480px, 100%);
+      background: white;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 25px 70px rgba(0,0,0,.2);
+    }
+
+    .modal-card h2 { margin: 0 0 16px; }
+
+    .field {
+      display: grid;
+      gap: 6px;
+      margin: 11px 0;
+    }
+
+    .field label {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 9px;
+      margin-top: 16px;
+    }
+
+    .status {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: #172033;
+      color: white;
+      padding: 11px 14px;
+      border-radius: 12px;
+      display: none;
+      z-index: 30;
+      box-shadow: var(--shadow);
+    }
+
+    .status.show { display: block; }
+
+    .auth-note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    @media (max-width: 820px) {
+      .wrap { padding: 16px; }
+      .top {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+      .grid { grid-template-columns: 1fr; }
+      .charts { grid-template-columns: 1fr; }
+      .chartbox { height: 270px; }
+      .title h1 { font-size: 24px; }
+      .kpi .value { font-size: 25px; }
+      .actions { width: 100%; }
+      .actions select { flex: 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">
+        <h1>&#128176; Expense Tracker</h1>
+        <p>Your money, at a glance</p>
+      </div>
+
+      <div class="actions">
+        <select id="month"></select>
+        <button class="btn" onclick="openKey()">API Key</button>
+        <button class="btn primary" onclick="openAdd()">+ Add Expense</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card kpi">
+        <div class="label">THIS MONTH</div>
+        <div class="value" id="total">Rs. 0</div>
+      </div>
+
+      <div class="card kpi">
+        <div class="label">AVG TRANSACTION</div>
+        <div class="value" id="avg">Rs. 0</div>
+      </div>
+
+      <div class="card kpi">
+        <div class="label">TRANSACTIONS</div>
+        <div class="value" id="count">0</div>
+      </div>
+    </div>
+
+    <div class="charts">
+      <div class="card">
+        <div class="section-head"><h2>Spending by Category</h2></div>
+        <div class="chartbox"><canvas id="catChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="section-head"><h2>Daily Spending</h2></div>
+        <div class="chartbox"><canvas id="dailyChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card section">
+      <div class="section-head">
+        <h2>Transactions</h2>
+        <div class="filters">
+          <input id="search" placeholder="Search notes/category" oninput="renderTable()">
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Category</th>
+              <th>Note</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+
+        <div id="empty" class="empty" style="display:none">
+          No expenses for this month yet.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="expenseModal">
+    <div class="modal-card">
+      <h2 id="formTitle">Add Expense</h2>
+      <input type="hidden" id="editId">
+
+      <div class="field">
+        <label>Amount (Rs.)</label>
+        <input id="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="e.g. 1250">
+      </div>
+
+      <div class="field">
+        <label>Category</label>
+        <select id="category"></select>
+      </div>
+
+      <div class="field">
+        <label>Note</label>
+        <input id="note" placeholder="Optional note">
+      </div>
+
+      <div class="field">
+        <label>Date &amp; time</label>
+        <input id="created" type="datetime-local">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('expenseModal')">Cancel</button>
+        <button class="btn primary" onclick="saveExpense()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="keyModal">
+    <div class="modal-card">
+      <h2>Connect your tracker</h2>
+      <p class="auth-note">
+        Enter your private API key once. It is stored in this browser on this device.
+      </p>
+
+      <div class="field">
+        <label>Private API key</label>
+        <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your key">
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn" onclick="closeModal('keyModal')">Cancel</button>
+        <button class="btn primary" onclick="saveKey()">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="status" id="status"></div>
+
+  <script>
+    const API = 'https://cxvinqqtpnwuvxlzqekm.supabase.co/functions/v1/expenses-api';
+
+    const cats = [
+      '\u{1F35B} Food',
+      '\u{1F6CD} Shopping',
+      '\u{1F699} Travel',
+      '\u{1F9FE} Bills',
+      '\u{1F3AC} Entertainment',
+      '\u{1F4E6} Other'
+    ];
+
+    let data = [];
+    let catChart;
+    let dailyChart;
+
+    const money = n =>
+      'Rs. ' + Number(n || 0).toLocaleString('en-LK', {
+        maximumFractionDigits: 2
+      });
+
+    function key() {
+      return localStorage.getItem('expense_api_key') || '';
+    }
+
+    function headers() {
+      return {
+        'Content-Type': 'application/json',
+        'x-api-key': key()
+      };
+    }
+
+    function toast(text) {
+      const el = document.getElementById('status');
+      el.textContent = text;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('show');
+    }
+
+    function openKey() {
+      document.getElementById('apiKey').value = key();
+      document.getElementById('keyModal').classList.add('show');
+    }
+
+    function saveKey() {
+      const value = document.getElementById('apiKey').value.trim();
+
+      if (!value) {
+        toast('Enter your API key');
+        return;
+      }
+
+      localStorage.setItem('expense_api_key', value);
+      closeModal('keyModal');
+      load();
+    }
+
+    function categoryOptions() {
+      const select = document.getElementById('category');
+      select.innerHTML = '';
+
+      for (const cat of cats) {
+        const option = document.createElement('option');
+        option.value = cat;
+        option.textContent = cat;
+        select.appendChild(option);
+      }
+    }
+
+    function monthOptions() {
+      const select = document.getElementById('month');
+      const now = new Date();
+
+      for (let i = 0; i < 36; i++) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const value =
+          date.getFullYear() +
+          '-' +
+          String(date.getMonth() + 1).padStart(2, '0');
+
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = date.toLocaleDateString('en-US', {
+          month: 'long',
+          year: 'numeric'
+        });
+
+        select.appendChild(option);
+      }
+
+      select.onchange = load;
+    }
+
+    async function request(url, options = {}) {
+      if (!key()) {
+        openKey();
+        throw new Error('API key required');
+      }
+
+      const response = await fetch(url, {
+        ...options,
+        headers: {
+          ...headers(),
+          ...(options.headers || {})
+        }
+      });
+
+      let result;
+
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('Server returned an invalid response');
+      }
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Request failed');
+      }
+
+      return result;
+    }
+
+    async function load() {
+      try {
+        const month = document.getElementById('month').value;
+        const result = await request(
+          API + '?month=' + encodeURIComponent(month)
+        );
+
+        data = result.data || [];
+        render();
+      } catch (error) {
+        if (error.message !== 'API key required') {
+          toast(error.message);
+        }
+      }
+    }
+
+    function render() {
+      const total = data.reduce(
+        (sum, item) => sum + Number(item.amount),
+        0
+      );
+
+      document.getElementById('total').textContent = money(total);
+      document.getElementById('avg').textContent =
+        money(data.length ? total / data.length : 0);
+      document.getElementById('count').textContent = data.length;
+
+      renderCharts();
+      renderTable();
+    }
+
+    function renderCharts() {
+      const byCategory = Object.fromEntries(cats.map(c => [c, 0]));
+
+      data.forEach(item => {
+        byCategory[item.category] =
+          (byCategory[item.category] || 0) + Number(item.amount);
+      });
+
+      if (catChart) catChart.destroy();
+
+      catChart = new Chart(document.getElementById('catChart'), {
+        type: 'doughnut',
+        data: {
+          labels: cats,
+          datasets: [{
+            data: cats.map(c => byCategory[c])
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+
+      const byDay = {};
+
+      data.forEach(item => {
+        const date = new Date(item.created_at);
+        const day = String(date.getDate()).padStart(2, '0');
+        byDay[day] = (byDay[day] || 0) + Number(item.amount);
+      });
+
+      const labels = Object.keys(byDay).sort(
+        (a, b) => Number(a) - Number(b)
+      );
+
+      if (dailyChart) dailyChart.destroy();
+
+      dailyChart = new Chart(document.getElementById('dailyChart'), {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [{
+            label: 'Rs.',
+            data: labels.map(day => byDay[day])
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const query =
+        document.getElementById('search').value.toLowerCase();
+
+      const list = data.filter(item =>
+        ((item.note || '') + ' ' + item.category)
+          .toLowerCase()
+          .includes(query)
+      );
+
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+
+      document.getElementById('empty').style.display =
+        list.length ? 'none' : 'block';
+
+      for (const item of list) {
+        const row = document.createElement('tr');
+        const date = new Date(item.created_at);
+
+        const dateCell = document.createElement('td');
+        dateCell.textContent = date.toLocaleString('en-LK', {
+          dateStyle: 'medium',
+          timeStyle: 'short'
+        });
+
+        const amountCell = document.createElement('td');
+        amountCell.className = 'money';
+        amountCell.textContent = money(item.amount);
+
+        const categoryCell = document.createElement('td');
+        categoryCell.textContent = item.category;
+
+        const noteCell = document.createElement('td');
+        noteCell.textContent = item.note || '';
+
+        const actionsCell = document.createElement('td');
+        const actions = document.createElement('div');
+        actions.className = 'row-actions';
+
+        const editButton = document.createElement('button');
+        editButton.className = 'iconbtn';
+        editButton.textContent = '\u270F\uFE0F';
+        editButton.onclick = () => editExpense(item.id);
+
+        const deleteButton = document.createElement('button');
+        deleteButton.className = 'iconbtn';
+        deleteButton.textContent = '\u{1F5D1}\uFE0F';
+        deleteButton.onclick = () => deleteExpense(item.id);
+
+        actions.append(editButton, deleteButton);
+        actionsCell.appendChild(actions);
+
+        row.append(
+          dateCell,
+          amountCell,
+          categoryCell,
+          noteCell,
+          actionsCell
+        );
+
+        tbody.appendChild(row);
+      }
+    }
+
+    function openAdd() {
+      document.getElementById('formTitle').textContent = 'Add Expense';
+      document.getElementById('editId').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('category').value = cats[0];
+      document.getElementById('note').value = '';
+
+      const now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+
+      document.getElementById('created').value =
+        now.toISOString().slice(0, 16);
+
+      document.getElementById('expenseModal').classList.add('show');
+    }
+
+    function editExpense(id) {
+      const item = data.find(row => Number(row.id) === Number(id));
+      if (!item) return;
+
+      document.getElementById('formTitle').textContent = 'Edit Expense';
+      document.getElementById('editId').value = item.id;
+      document.getElementById('amount').value = item.amount;
+      document.getElementById('category').value = item.category;
+      document.getElementById('note').value = item.note || '';
+
+      const date = new Date(item.created_at);
+      date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+
+      document.getElementById('created').value =
+        date.toISOString().slice(0, 16);
+
+      document.getElementById('expenseModal').classList.add('show');
+    }
+
+    async function saveExpense() {
+      try {
+        const id = document.getElementById('editId').value;
+        const amount = Number(document.getElementById('amount').value);
+        const createdValue = document.getElementById('created').value;
+
+        if (!Number.isFinite(amount) || amount <= 0) {
+          toast('Enter a valid amount');
+          return;
+        }
+
+        if (!createdValue) {
+          toast('Select a date and time');
+          return;
+        }
+
+        const payload = {
+          amount,
+          category: document.getElementById('category').value,
+          note: document.getElementById('note').value.trim(),
+          created_at: new Date(createdValue).toISOString()
+        };
+
+        if (id) {
+          payload.id = Number(id);
+        }
+
+        await request(API, {
+          method: id ? 'PUT' : 'POST',
+          body: JSON.stringify(payload)
+        });
+
+        closeModal('expenseModal');
+        toast(id ? 'Expense updated' : 'Expense added');
+        await load();
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    async function deleteExpense(id) {
+      if (!confirm('Delete this expense?')) return;
+
+      try {
+        await request(API + '?id=' + encodeURIComponent(id), {
+          method: 'DELETE'
+        });
+
+        toast('Expense deleted');
+        await load();
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    categoryOptions();
+    monthOptions();
+
+    if (key()) {
+      load();
+    } else {
+      openKey();
+    }
+  </script>
+</body>
+</html>
