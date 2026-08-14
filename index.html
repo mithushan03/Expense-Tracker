@@ -100,7 +100,7 @@
 
     .grid {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 15px;
     }
 
@@ -270,11 +270,61 @@
       overflow-wrap: anywhere;
     }
 
-    .report-card { width: min(640px, 100%); }
+    .report-card {
+      width: min(780px, 100%);
+      max-height: calc(100dvh - 48px);
+      overflow: auto;
+    }
+
+    .report-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 16px;
+      align-items: start;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 16px;
+    }
+
+    .report-head h2 {
+      margin: 4px 0 4px;
+      font-size: 24px;
+    }
+
+    .report-kicker {
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .report-total {
+      min-width: 175px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #f7f9fd;
+      padding: 12px 14px;
+      text-align: right;
+    }
+
+    .report-total span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .report-total strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 25px;
+      overflow-wrap: anywhere;
+    }
 
     .report-grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
       margin: 16px 0;
     }
@@ -300,7 +350,19 @@
       overflow-wrap: anywhere;
     }
 
-    .report-section { margin-top: 16px; }
+    .report-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .report-section {
+      margin-top: 16px;
+      min-width: 0;
+    }
+
+    .report-columns .report-section { margin-top: 0; }
 
     .report-section h3 {
       font-size: 14px;
@@ -339,6 +401,53 @@
       white-space: nowrap;
     }
 
+    .report-bar-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    .report-bar-row strong,
+    .report-bar-row small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    .report-bar-row small {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 5px;
+    }
+
+    .report-progress {
+      height: 7px;
+      margin-top: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #edf1f7;
+    }
+
+    .report-progress span {
+      display: block;
+      height: 100%;
+      min-width: 3px;
+      border-radius: inherit;
+      background: var(--primary);
+    }
+
+    .report-table {
+      border-top: 1px solid var(--line);
+      gap: 0;
+    }
+
+    .report-table .report-row:first-child {
+      border-top: 0;
+      padding-top: 0;
+    }
+
     @media print {
       body { background: white; }
       body * { visibility: hidden; }
@@ -353,6 +462,7 @@
       #reportModal .modal-card {
         box-shadow: none;
         max-height: none;
+        overflow: visible;
         width: 100%;
       }
       #reportModal .modal-actions { display: none; }
@@ -496,7 +606,13 @@
 
       .modal-actions .btn { width: 100%; }
 
-      .report-grid { grid-template-columns: 1fr; }
+      .report-head,
+      .report-columns {
+        grid-template-columns: 1fr;
+      }
+
+      .report-total { text-align: left; }
+      .report-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
       .status {
         left: 12px;
@@ -515,6 +631,7 @@
       .actions select { grid-column: auto; }
       .chartbox { height: 220px; }
       .kpi .value { overflow-wrap: anywhere; }
+      .report-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -539,11 +656,6 @@
       <div class="card kpi">
         <div class="label">THIS MONTH</div>
         <div class="value" id="total">Rs. 0</div>
-      </div>
-
-      <div class="card kpi">
-        <div class="label">AVG TRANSACTION</div>
-        <div class="value" id="avg">Rs. 0</div>
       </div>
 
       <div class="card kpi">
@@ -646,24 +758,41 @@
 
   <div class="modal" id="reportModal">
     <div class="modal-card report-card">
-      <h2>Monthly Report</h2>
-      <p class="auth-note" id="reportMonth"></p>
+      <div class="report-head">
+        <div>
+          <div class="report-kicker">Expense Tracker</div>
+          <h2>Monthly Report</h2>
+          <p class="auth-note" id="reportMonth"></p>
+        </div>
+
+        <div class="report-total">
+          <span>Total Spent</span>
+          <strong id="reportTotal">Rs. 0</strong>
+        </div>
+      </div>
 
       <div class="report-grid" id="reportSummary"></div>
 
-      <div class="report-section">
-        <h3>Category Breakdown</h3>
-        <div class="report-list" id="reportCategories"></div>
+      <div class="report-columns">
+        <div class="report-section">
+          <h3>Category Breakdown</h3>
+          <div class="report-list" id="reportCategories"></div>
+        </div>
+
+        <div class="report-section">
+          <h3>Daily Spending</h3>
+          <div class="report-list" id="reportDays"></div>
+        </div>
       </div>
 
       <div class="report-section">
-        <h3>Largest Transactions</h3>
-        <div class="report-list" id="reportTransactions"></div>
+        <h3>Transactions</h3>
+        <div class="report-list report-table" id="reportTransactions"></div>
       </div>
 
       <div class="modal-actions">
         <button class="btn" onclick="closeModal('reportModal')">Close</button>
-        <button class="btn primary" onclick="printReport()">Print</button>
+        <button class="btn primary" onclick="exportReportPdf()">Export PDF</button>
       </div>
     </div>
   </div>
@@ -695,6 +824,95 @@
     function monthLabel() {
       const select = document.getElementById('month');
       return select.selectedOptions[0]?.textContent || 'Selected month';
+    }
+
+    function selectedMonthValue() {
+      const select = document.getElementById('month');
+      return select.value || new Date().toISOString().slice(0, 7);
+    }
+
+    function categoryName(category) {
+      const value = String(category || 'Other');
+      return value.replace(/^[^\w]+/, '').trim() || value;
+    }
+
+    function formatDateTime(value) {
+      return new Date(value).toLocaleString('en-LK', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      });
+    }
+
+    function localDateKey(date) {
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, '0'),
+        String(date.getDate()).padStart(2, '0')
+      ].join('-');
+    }
+
+    function reportSnapshot() {
+      const total = data.reduce(
+        (sum, item) => sum + Number(item.amount),
+        0
+      );
+      const byCategory = Object.fromEntries(cats.map(cat => [cat, 0]));
+      const byDay = {};
+
+      data.forEach(item => {
+        const amount = Number(item.amount);
+        const category = item.category || '\u{1F4E6} Other';
+        byCategory[category] = (byCategory[category] || 0) + amount;
+
+        const date = new Date(item.created_at);
+        const key = localDateKey(date);
+
+        if (!byDay[key]) {
+          byDay[key] = {
+            key,
+            label: date.toLocaleDateString('en-LK', {
+              month: 'short',
+              day: 'numeric'
+            }),
+            amount: 0
+          };
+        }
+
+        byDay[key].amount += amount;
+      });
+
+      const categoryRows = Object.entries(byCategory)
+        .filter(([, amount]) => amount > 0)
+        .sort((a, b) => b[1] - a[1])
+        .map(([category, amount]) => ({
+          category,
+          amount,
+          share: total ? Math.round((amount / total) * 100) : 0
+        }));
+
+      const dayRows = Object.values(byDay)
+        .sort((a, b) => a.key.localeCompare(b.key))
+        .map(day => ({
+          ...day,
+          share: total ? Math.round((day.amount / total) * 100) : 0
+        }));
+
+      return {
+        month: monthLabel(),
+        monthValue: selectedMonthValue(),
+        generatedAt: new Date(),
+        total,
+        count: data.length,
+        categoryRows,
+        dayRows,
+        topCategory: categoryRows[0] || null,
+        highestDay: dayRows
+          .slice()
+          .sort((a, b) => b.amount - a.amount)[0] || null,
+        transactions: data
+          .slice()
+          .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      };
     }
 
     function builtKey() {
@@ -793,61 +1011,79 @@
       parent.appendChild(row);
     }
 
+    function addReportBarRow(parent, title, detail, value, percent) {
+      const row = document.createElement('div');
+      row.className = 'report-bar-row';
+
+      const text = document.createElement('div');
+      const titleEl = document.createElement('strong');
+      titleEl.textContent = title;
+
+      const progress = document.createElement('div');
+      progress.className = 'report-progress';
+
+      const fill = document.createElement('span');
+      fill.style.width = Math.max(3, Math.min(100, percent)) + '%';
+      progress.appendChild(fill);
+
+      const detailEl = document.createElement('small');
+      detailEl.textContent = detail;
+
+      text.append(titleEl, progress, detailEl);
+
+      const valueEl = document.createElement('span');
+      valueEl.textContent = value;
+
+      row.append(text, valueEl);
+      parent.appendChild(row);
+    }
+
     function openReport() {
-      const total = data.reduce(
-        (sum, item) => sum + Number(item.amount),
-        0
-      );
-      const avg = data.length ? total / data.length : 0;
-      const byCategory = Object.fromEntries(cats.map(cat => [cat, 0]));
-      const byDay = {};
-
-      data.forEach(item => {
-        const amount = Number(item.amount);
-        byCategory[item.category] = (byCategory[item.category] || 0) + amount;
-
-        const date = new Date(item.created_at);
-        const day = date.toLocaleDateString('en-LK', {
-          month: 'short',
-          day: 'numeric'
-        });
-        byDay[day] = (byDay[day] || 0) + amount;
-      });
-
-      const topCategory = Object.entries(byCategory)
-        .sort((a, b) => b[1] - a[1])[0];
-      const highestDay = Object.entries(byDay)
-        .sort((a, b) => b[1] - a[1])[0];
-
+      const report = reportSnapshot();
       const summary = document.getElementById('reportSummary');
       const categories = document.getElementById('reportCategories');
+      const days = document.getElementById('reportDays');
       const transactions = document.getElementById('reportTransactions');
 
       summary.replaceChildren();
       categories.replaceChildren();
+      days.replaceChildren();
       transactions.replaceChildren();
 
+      document.getElementById('reportTotal').textContent =
+        money(report.total);
       document.getElementById('reportMonth').textContent =
-        monthLabel() + ' summary based on ' + data.length + ' transaction' +
-        (data.length === 1 ? '.' : 's.');
+        report.month + ' summary based on ' + report.count + ' transaction' +
+        (report.count === 1 ? '.' : 's.');
 
-      addReportStat(summary, 'Total spent', money(total));
-      addReportStat(summary, 'Transactions', String(data.length));
-      addReportStat(summary, 'Average', money(avg));
+      addReportStat(summary, 'Transactions', String(report.count));
+      addReportStat(
+        summary,
+        'Top category',
+        report.topCategory ? report.topCategory.category : 'None'
+      );
       addReportStat(
         summary,
         'Highest day',
-        highestDay ? highestDay[0] + ' - ' + money(highestDay[1]) : 'None'
+        report.highestDay
+          ? report.highestDay.label + ' - ' + money(report.highestDay.amount)
+          : 'None'
+      );
+      addReportStat(
+        summary,
+        'Active days',
+        String(report.dayRows.length)
       );
 
-      const categoryRows = Object.entries(byCategory)
-        .filter(([, amount]) => amount > 0)
-        .sort((a, b) => b[1] - a[1]);
-
-      if (categoryRows.length) {
-        categoryRows.forEach(([category, amount]) => {
-          const share = total ? Math.round((amount / total) * 100) : 0;
-          addReportRow(categories, category, share + '% of monthly spend', money(amount));
+      if (report.categoryRows.length) {
+        report.categoryRows.forEach(row => {
+          addReportBarRow(
+            categories,
+            row.category,
+            row.share + '% of monthly spend',
+            money(row.amount),
+            row.share
+          );
         });
       } else {
         const empty = document.createElement('p');
@@ -856,21 +1092,35 @@
         categories.appendChild(empty);
       }
 
-      const topTransactions = data
-        .slice()
-        .sort((a, b) => Number(b.amount) - Number(a.amount))
-        .slice(0, 5);
+      if (report.dayRows.length) {
+        report.dayRows.forEach(row => {
+          addReportBarRow(
+            days,
+            row.label,
+            row.share + '% of monthly spend',
+            money(row.amount),
+            row.share
+          );
+        });
+      } else {
+        const empty = document.createElement('p');
+        empty.className = 'report-muted';
+        empty.textContent = 'No daily spending recorded for this month.';
+        days.appendChild(empty);
+      }
 
-      if (topTransactions.length) {
-        topTransactions.forEach(item => {
-          const date = new Date(item.created_at).toLocaleDateString('en-LK', {
-            dateStyle: 'medium'
-          });
-          const detail = [date, item.category, item.note || 'No note']
+      if (report.transactions.length) {
+        report.transactions.forEach(item => {
+          const detail = [item.category, item.note || 'No note']
             .filter(Boolean)
             .join(' - ');
 
-          addReportRow(transactions, item.category, detail, money(item.amount));
+          addReportRow(
+            transactions,
+            formatDateTime(item.created_at),
+            detail,
+            money(item.amount)
+          );
         });
       } else {
         const empty = document.createElement('p');
@@ -879,15 +1129,394 @@
         transactions.appendChild(empty);
       }
 
-      if (topCategory && topCategory[1] > 0) {
-        addReportStat(summary, 'Top category', topCategory[0]);
-      }
-
       document.getElementById('reportModal').classList.add('show');
     }
 
-    function printReport() {
-      window.print();
+    function exportReportPdf() {
+      const report = reportSnapshot();
+      const pdf = createReportPdf(report);
+      const blob = new Blob([pdf], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'expense-report-' + report.monthValue + '.pdf';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast('PDF report exported');
+    }
+
+    function createReportPdf(report) {
+      const pageWidth = 595.28;
+      const pageHeight = 841.89;
+      const margin = 42;
+      const contentWidth = pageWidth - margin * 2;
+      const colors = {
+        primary: [41, 82, 204],
+        primaryDark: [23, 32, 51],
+        muted: [113, 128, 150],
+        line: [226, 232, 240],
+        soft: [247, 249, 253],
+        white: [255, 255, 255]
+      };
+      const pages = [];
+      let ops = [];
+      let y = 0;
+
+      function fixed(value) {
+        return Number(value).toFixed(2);
+      }
+
+      function rgb(color, operator) {
+        return color
+          .map(value => (value / 255).toFixed(3))
+          .join(' ') + ' ' + operator;
+      }
+
+      function pdfText(value) {
+        const text = String(value ?? '')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^\x20-\x7E]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        return (text || '-')
+          .replace(/\\/g, '\\\\')
+          .replace(/\(/g, '\\(')
+          .replace(/\)/g, '\\)');
+      }
+
+      function textTo(target, value, x, baseline, size, font, color) {
+        const fontName = font === 'bold' ? 'F2' : 'F1';
+        target.push(
+          rgb(color || colors.primaryDark, 'rg') +
+          ' BT /' + fontName + ' ' + fixed(size) + ' Tf ' +
+          fixed(x) + ' ' + fixed(baseline) + ' Td (' +
+          pdfText(value) + ') Tj ET'
+        );
+      }
+
+      function text(value, x, baseline, size, font, color) {
+        textTo(ops, value, x, baseline, size, font, color);
+      }
+
+      function fillRect(x, top, width, height, color) {
+        ops.push(
+          rgb(color, 'rg') + ' ' +
+          fixed(x) + ' ' + fixed(top - height) + ' ' +
+          fixed(width) + ' ' + fixed(height) + ' re f'
+        );
+      }
+
+      function strokeLine(x1, y1, x2, y2, color, width = 1) {
+        ops.push(
+          rgb(color, 'RG') + ' ' + fixed(width) + ' w ' +
+          fixed(x1) + ' ' + fixed(y1) + ' m ' +
+          fixed(x2) + ' ' + fixed(y2) + ' l S'
+        );
+      }
+
+      function addPage() {
+        ops = [];
+        pages.push(ops);
+
+        if (pages.length === 1) {
+          fillRect(0, pageHeight, pageWidth, 118, colors.primary);
+          text('Expense Tracker', margin, pageHeight - 42, 11, 'bold', colors.white);
+          text('Monthly Expense Report', margin, pageHeight - 70, 22, 'bold', colors.white);
+          text(
+            report.month + ' | Generated ' + formatDateTime(report.generatedAt),
+            margin,
+            pageHeight - 94,
+            10,
+            'regular',
+            colors.white
+          );
+          text('Total Spent', pageWidth - margin - 142, pageHeight - 55, 9, 'regular', colors.white);
+          text(money(report.total), pageWidth - margin - 142, pageHeight - 80, 19, 'bold', colors.white);
+          y = pageHeight - 150;
+        } else {
+          text('Expense Tracker Monthly Report', margin, pageHeight - 42, 11, 'bold', colors.primary);
+          text(report.month, pageWidth - margin - 90, pageHeight - 42, 10, 'regular', colors.muted);
+          strokeLine(margin, pageHeight - 56, pageWidth - margin, pageHeight - 56, colors.line);
+          y = pageHeight - 80;
+        }
+      }
+
+      function ensureSpace(height) {
+        if (y - height < margin + 18) {
+          addPage();
+        }
+      }
+
+      function truncateText(value, limit) {
+        const text = String(value ?? '')
+          .normalize('NFKD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^\x20-\x7E]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        return text.length > limit ? text.slice(0, limit - 1) + '~' : text;
+      }
+
+      function wrapText(value, limit) {
+        const clean = truncateText(value, 500) || '-';
+        const words = clean.split(/\s+/);
+        const lines = [];
+        let line = '';
+
+        words.forEach(word => {
+          const chunks = word.match(new RegExp('.{1,' + limit + '}', 'g')) || [''];
+
+          chunks.forEach(chunk => {
+            if (!line) {
+              line = chunk;
+            } else if (line.length + chunk.length + 1 <= limit) {
+              line += ' ' + chunk;
+            } else {
+              lines.push(line);
+              line = chunk;
+            }
+          });
+        });
+
+        if (line) lines.push(line);
+        return lines.length ? lines : ['-'];
+      }
+
+      function sectionTitle(title) {
+        ensureSpace(42);
+        text(title, margin, y, 14, 'bold', colors.primaryDark);
+        y -= 10;
+        strokeLine(margin, y, pageWidth - margin, y, colors.line);
+        y -= 18;
+      }
+
+      function summaryCards() {
+        const gap = 10;
+        const cardHeight = 58;
+        const cardWidth = (contentWidth - gap) / 2;
+        const cards = [
+          ['Transactions', String(report.count)],
+          ['Top Category', report.topCategory ? categoryName(report.topCategory.category) : 'None'],
+          [
+            'Highest Day',
+            report.highestDay
+              ? report.highestDay.label + ' - ' + money(report.highestDay.amount)
+              : 'None'
+          ],
+          ['Active Days', String(report.dayRows.length)]
+        ];
+
+        ensureSpace(cardHeight * 2 + gap + 20);
+
+        cards.forEach((card, index) => {
+          const col = index % 2;
+          const row = Math.floor(index / 2);
+          const x = margin + col * (cardWidth + gap);
+          const top = y - row * (cardHeight + gap);
+
+          fillRect(x, top, cardWidth, cardHeight, colors.soft);
+          strokeLine(x, top, x + cardWidth, top, colors.line);
+          strokeLine(x, top - cardHeight, x + cardWidth, top - cardHeight, colors.line);
+          text(card[0], x + 12, top - 18, 8, 'bold', colors.muted);
+          text(truncateText(card[1], 30), x + 12, top - 40, 14, 'bold', colors.primaryDark);
+        });
+
+        y -= cardHeight * 2 + gap + 24;
+      }
+
+      function emptyText(message) {
+        ensureSpace(28);
+        text(message, margin, y, 10, 'regular', colors.muted);
+        y -= 24;
+      }
+
+      function categoryBreakdown() {
+        sectionTitle('Category Breakdown');
+
+        if (!report.categoryRows.length) {
+          emptyText('No category spending recorded for this month.');
+          return;
+        }
+
+        const barX = margin + 185;
+        const barWidth = 170;
+
+        report.categoryRows.forEach((row, index) => {
+          ensureSpace(34);
+
+          if (index % 2) {
+            fillRect(margin, y + 6, contentWidth, 30, colors.soft);
+          }
+
+          text(truncateText(categoryName(row.category), 22), margin + 8, y - 12, 10, 'bold', colors.primaryDark);
+          fillRect(barX, y - 8, barWidth, 6, colors.line);
+          fillRect(barX, y - 8, Math.max(2, barWidth * (row.share / 100)), 6, colors.primary);
+          text(row.share + '%', barX + barWidth + 14, y - 12, 9, 'regular', colors.muted);
+          text(money(row.amount), pageWidth - margin - 86, y - 12, 10, 'bold', colors.primaryDark);
+          y -= 30;
+        });
+
+        y -= 12;
+      }
+
+      function dailyBreakdown() {
+        sectionTitle('Daily Spending');
+
+        if (!report.dayRows.length) {
+          emptyText('No daily spending recorded for this month.');
+          return;
+        }
+
+        const barX = margin + 130;
+        const barWidth = 225;
+
+        report.dayRows.forEach((row, index) => {
+          ensureSpace(32);
+
+          if (index % 2) {
+            fillRect(margin, y + 6, contentWidth, 28, colors.soft);
+          }
+
+          text(row.label, margin + 8, y - 11, 10, 'bold', colors.primaryDark);
+          fillRect(barX, y - 8, barWidth, 6, colors.line);
+          fillRect(barX, y - 8, Math.max(2, barWidth * (row.share / 100)), 6, colors.primary);
+          text(row.share + '%', barX + barWidth + 14, y - 11, 9, 'regular', colors.muted);
+          text(money(row.amount), pageWidth - margin - 86, y - 11, 10, 'bold', colors.primaryDark);
+          y -= 28;
+        });
+
+        y -= 12;
+      }
+
+      function transactionHeader() {
+        ensureSpace(28);
+        fillRect(margin, y + 7, contentWidth, 24, colors.soft);
+        text('Date', margin + 7, y - 8, 8, 'bold', colors.muted);
+        text('Category', margin + 116, y - 8, 8, 'bold', colors.muted);
+        text('Note', margin + 210, y - 8, 8, 'bold', colors.muted);
+        text('Amount', pageWidth - margin - 86, y - 8, 8, 'bold', colors.muted);
+        y -= 26;
+      }
+
+      function transactionsTable() {
+        sectionTitle('Transactions');
+
+        if (!report.transactions.length) {
+          emptyText('No transactions recorded for this month.');
+          return;
+        }
+
+        transactionHeader();
+
+        report.transactions.forEach((item, index) => {
+          const noteLines = wrapText(item.note || 'No note', 34).slice(0, 3);
+          const rowHeight = Math.max(34, noteLines.length * 11 + 18);
+
+          if (y - rowHeight < margin + 18) {
+            addPage();
+            text('Transactions continued', margin, y, 14, 'bold', colors.primaryDark);
+            y -= 20;
+            transactionHeader();
+          }
+
+          if (index % 2) {
+            fillRect(margin, y + 7, contentWidth, rowHeight, colors.soft);
+          }
+
+          text(truncateText(formatDateTime(item.created_at), 21), margin + 7, y - 12, 9, 'regular', colors.primaryDark);
+          text(truncateText(categoryName(item.category), 18), margin + 116, y - 12, 9, 'regular', colors.primaryDark);
+
+          noteLines.forEach((line, lineIndex) => {
+            text(line, margin + 210, y - 12 - lineIndex * 11, 9, 'regular', colors.primaryDark);
+          });
+
+          text(money(item.amount), pageWidth - margin - 86, y - 12, 9, 'bold', colors.primaryDark);
+          y -= rowHeight;
+        });
+      }
+
+      function buildPdf() {
+        const objects = [
+          '<< /Type /Catalog /Pages 2 0 R >>',
+          '',
+          '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+          '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'
+        ];
+        const pageIds = [];
+
+        pages.forEach(page => {
+          const stream = page.join('\n');
+          const pageId = objects.length + 1;
+          const contentId = pageId + 1;
+
+          pageIds.push(pageId);
+          objects.push(
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
+            fixed(pageWidth) + ' ' + fixed(pageHeight) +
+            '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' +
+            contentId + ' 0 R >>'
+          );
+          objects.push(
+            '<< /Length ' + stream.length + ' >>\nstream\n' +
+            stream + '\nendstream'
+          );
+        });
+
+        objects[1] =
+          '<< /Type /Pages /Count ' + pages.length + ' /Kids [' +
+          pageIds.map(id => id + ' 0 R').join(' ') + '] >>';
+
+        let pdf = '%PDF-1.4\n';
+        const offsets = [0];
+
+        objects.forEach((object, index) => {
+          offsets[index + 1] = pdf.length;
+          pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
+        });
+
+        const xrefOffset = pdf.length;
+        pdf += 'xref\n0 ' + (objects.length + 1) + '\n';
+        pdf += '0000000000 65535 f \n';
+
+        offsets.slice(1).forEach(offset => {
+          pdf += String(offset).padStart(10, '0') + ' 00000 n \n';
+        });
+
+        pdf +=
+          'trailer\n<< /Size ' + (objects.length + 1) +
+          ' /Root 1 0 R >>\nstartxref\n' + xrefOffset +
+          '\n%%EOF';
+
+        return pdf;
+      }
+
+      addPage();
+      summaryCards();
+      categoryBreakdown();
+      dailyBreakdown();
+      transactionsTable();
+
+      pages.forEach((page, index) => {
+        textTo(page, 'Expense Tracker | ' + report.month, margin, 24, 8, 'regular', colors.muted);
+        textTo(
+          page,
+          'Page ' + (index + 1) + ' of ' + pages.length,
+          pageWidth - margin - 58,
+          24,
+          8,
+          'regular',
+          colors.muted
+        );
+      });
+
+      return buildPdf();
     }
 
     function categoryOptions() {
@@ -978,8 +1607,6 @@
       );
 
       document.getElementById('total').textContent = money(total);
-      document.getElementById('avg').textContent =
-        money(data.length ? total / data.length : 0);
       document.getElementById('count').textContent = data.length;
 
       renderCharts();
